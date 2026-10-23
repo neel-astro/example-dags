@@ -23,7 +23,7 @@ def simple_sleep():
         import time
         print("Running short on time, please work!!!!")
 
-        time.sleep(300)
+        time.sleep(10)
 
     sleep1()
 
