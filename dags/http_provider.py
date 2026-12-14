@@ -1,7 +1,5 @@
 from pprint import pprint
 
-from airflow.providers.http.hooks.http import HttpHook
-from airflow.providers.http.operators.http import HttpOperator
 from airflow.providers.standard.operators.python import PythonOperator
 # from airflow.sdk.exceptions import AirflowRuntimeError
 from pendulum import today
@@ -9,6 +7,14 @@ from pendulum import today
 
 from airflow.hooks.base import BaseHook
 from airflow.sdk import DAG
+
+try:
+    from airflow.providers.http.hooks.http import HttpHook
+    from airflow.providers.http.operators.http import HttpOperator
+except ImportError:
+    is_http_provider_installed = False
+else:
+    is_http_provider_installed = True
 
 dag_name = "simple_http_operator"
 
@@ -65,23 +71,24 @@ def print_the_response(response):
         return False
 
 
-with DAG(
-    dag_id=dag_name,
-    start_date=today('UTC').add(days=-2),
-    schedule=None,
-    on_success_callback=my_dag_success_callback,
-    on_failure_callback=my_dag_failure_callback,
-    tags=["core"]
-) as dag:
+if is_http_provider_installed:
+    with DAG(
+        dag_id=dag_name,
+        start_date=today('UTC').add(days=-2),
+        schedule=None,
+        on_success_callback=my_dag_success_callback,
+        on_failure_callback=my_dag_failure_callback,
+        tags=["core"]
+    ) as dag:
 
-    py0 = PythonOperator(task_id="add_connection", python_callable=add_conn)
+        py0 = PythonOperator(task_id="add_connection", python_callable=add_conn)
 
-    h1 = HttpOperator(
-        task_id="simple_http_operator",
-        method="GET",
-        http_conn_id=f"{dag_name}_connection",
-        endpoint="legal/msa",
-        response_check=print_the_response,
-    )
+        h1 = HttpOperator(
+            task_id="simple_http_operator",
+            method="GET",
+            http_conn_id=f"{dag_name}_connection",
+            endpoint="legal/msa",
+            response_check=print_the_response,
+        )
 
-py0 >> h1
+    py0 >> h1
